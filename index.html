@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>Base64 加密工具箱</title>
+    <style>
+        /* ========== CSS 变量（浅色） ========== */
+        :root {
+            --bg-page: #f0f4f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-button: #eef2f6;
+            --bg-hover: #e2e8f0;
+            --text-primary: #0b1a33;
+            --text-secondary: #2d3a4f;
+            --text-muted: #6b7a93;
+            --border-color: #dce3ed;
+            --shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.10);
+            --radius: 20px;
+            --radius-sm: 12px;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.25);
+            --success: #22c55e;
+            --success-hover: #16a34a;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --btn-bg-primary: var(--accent);
+            --btn-bg-success: var(--success);
+            --btn-bg-danger: var(--danger);
+            --btn-text-primary: #fff;
+            --btn-text-success: #fff;
+            --btn-text-danger: #fff;
+            --btn-border-primary: var(--accent);
+            --btn-border-success: var(--success);
+            --btn-border-danger: var(--danger);
+        }
+
+        /* ========== 深色模式 ========== */
+        [data-theme="dark"] {
+            --bg-page: #0b1426;
+            --bg-card: #1a253b;
+            --bg-input: #0f1a2e;
+            --bg-button: #2a3a55;
+            --bg-hover: #3a4a6a;
+            --text-primary: #ecf3fa;
+            --text-secondary: #c9d6e8;
+            --text-muted: #8a9bb8;
+            --border-color: #2f405c;
+            --shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.8);
+            --accent: #60a5fa;
+            --accent-hover: #3b82f6;
+            --accent-glow: rgba(96, 165, 250, 0.25);
+            --success: #34d399;
+            --success-hover: #22c55e;
+            --danger: #f87171;
+            --danger-hover: #ef4444;
+            /* 深色模式下按钮变为幽灵按钮 */
+            --btn-bg-primary: transparent;
+            --btn-bg-success: transparent;
+            --btn-bg-danger: transparent;
+            --btn-text-primary: var(--accent);
+            --btn-text-success: var(--success);
+            --btn-text-danger: var(--danger);
+            --btn-border-primary: var(--accent);
+            --btn-border-success: var(--success);
+            --btn-border-danger: var(--danger);
+        }
+
+        /* ========== 基础 ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font);
+            background: var(--bg-page);
+            color: var(--text-primary);
+            padding: 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--transition), color var(--transition);
+        }
+        .app {
+            max-width: 880px;
+            width: 100%;
+            animation: fadeSlideUp 0.7s ease;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(40px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem 2rem 1.8rem;
+            border: 1px solid var(--border-color);
+            transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+
+        /* ========== 头部 ========== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-weight: 700;
+            font-size: 1.9rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header h1 span { font-size: 1.4rem; }
+        .theme-toggle {
+            background: var(--bg-button);
+            border: 1px solid var(--border-color);
+            border-radius: 60px;
+            padding: 0.5rem 1.2rem 0.5rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            transition: all var(--transition);
+        }
+        .theme-toggle:hover { background: var(--bg-hover); transform: scale(1.02); }
+        .theme-toggle:active { transform: scale(0.96); }
+
+        /* ========== 选项卡 ========== */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.8rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1.4rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all var(--transition);
+            position: relative;
+        }
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: all var(--transition);
+            transform: translateX(-50%);
+        }
+        .tab-btn.active {
+            color: var(--accent);
+            background: var(--accent-glow);
+        }
+        .tab-btn.active::after { width: 70%; }
+        .tab-btn:not(.active):hover {
+            color: var(--text-primary);
+            background: var(--bg-button);
+        }
+
+        /* ========== 面板 ========== */
+        .panel {
+            display: block;
+            animation: panelFade 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .panel.hidden { display: none; }
+        @keyframes panelFade {
+            0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ========== 输入组 ========== */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .input-group label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            align-items: center;
+        }
+        .input-row .key-input { flex: 2 1 200px; }
+
+        textarea, .file-drop-zone, .key-input {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all var(--transition);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+            font-family: var(--mono);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        textarea:focus, .key-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-glow), inset 0 1px 3px rgba(0,0,0,0.02);
+        }
+        textarea::placeholder, .key-input::placeholder {
+            color: var(--text-muted);
+            font-weight: 300;
+            font-family: var(--font);
+        }
+        .key-input { height: 48px; font-family: var(--font); }
+
+        /* ========== 文件拖放 ========== */
+        .file-drop-zone {
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-input);
+            border: 2px dashed var(--border-color);
+            cursor: pointer;
+            transition: all var(--transition);
+            padding: 1.2rem;
+            text-align: center;
+            gap: 0.3rem;
+        }
+        .file-drop-zone:hover {
+            border-color: var(--accent);
+            background: var(--bg-button);
+            transform: scale(1.01);
+        }
+        .file-drop-zone .file-icon { font-size: 2.2rem; opacity: 0.7; }
+        .file-drop-zone .file-hint { font-size: 0.9rem; color: var(--text-muted); }
+        .file-drop-zone .file-name {
+            font-weight: 500;
+            color: var(--accent);
+            word-break: break-all;
+        }
+        .file-input-hidden { display: none; }
+
+        /* ========== 按钮 ========== */
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            margin: 0.8rem 0 0.3rem;
+        }
+        .btn {
+            background: var(--bg-button);
+            border: 1.5px solid var(--border-color);
+            padding: 0.6rem 1.4rem;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1 0 auto;
+            justify-content: center;
+            font-family: var(--font);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:active { transform: scale(0.94); }
+
+        /* 主色按钮 */
+        .btn-primary {
+            background: var(--btn-bg-primary);
+            border-color: var(--btn-border-primary);
+            color: var(--btn-text-primary);
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+        [data-theme="dark"] .btn-primary:hover {
+            background: rgba(96, 165, 250, 0.15);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .btn-success {
+            background: var(--btn-bg-success);
+            border-color: var(--btn-border-success);
+            color: var(--btn-text-success);
+        }
+        .btn-success:hover {
+            background: var(--success-hover);
+            border-color: var(--success-hover);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(34, 197, 94, 0.25);
+        }
+        [data-theme="dark"] .btn-success:hover {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--success);
+            border-color: var(--success);
+        }
+
+        .btn-danger {
+            background: var(--btn-bg-danger);
+            border-color: var(--btn-border-danger);
+            color: var(--btn-text-danger);
+        }
+        .btn-danger:hover {
+            background: var(--danger-hover);
+            border-color: var(--danger-hover);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.25);
+        }
+        [data-theme="dark"] .btn-danger:hover {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .btn-secondary {
+            background: var(--bg-button);
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+        }
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.3);
+        }
+
+        /* ========== 状态提示 ========== */
+        .status-msg {
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+            padding: 0.6rem 1rem;
+            border-radius: var(--radius-sm);
+            background: var(--bg-button);
+            border-left: 4px solid var(--accent);
+            color: var(--text-secondary);
+            transition: all var(--transition);
+            animation: statusPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+        @keyframes statusPop {
+            0% { opacity: 0; transform: translateX(-20px) scale(0.92); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        .status-msg.error {
+            border-left-color: var(--danger);
+            background: rgba(239, 68, 68, 0.08);
+            color: var(--danger);
+        }
+        .status-msg.success {
+            border-left-color: var(--success);
+            background: rgba(34, 197, 94, 0.08);
+            color: var(--success);
+        }
+        [data-theme="dark"] .status-msg.error {
+            background: rgba(239, 68, 68, 0.15);
+        }
+        [data-theme="dark"] .status-msg.success {
+            background: rgba(34, 197, 94, 0.15);
+        }
+
+        /* ========== 底部 ========== */
+        .footer {
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.2rem;
+            text-align: center;
+            transition: border-color var(--transition);
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 600px) {
+            .card { padding: 1.2rem 1rem; }
+            .header h1 { font-size: 1.5rem; }
+            .btn { flex: 1 1 100%; }
+            .tab-btn { flex: 1 1 auto; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+            .input-row .key-input { flex: 1 1 100%; }
+            textarea { min-height: 100px; }
+        }
+        @media (max-width: 400px) {
+            .header h1 { font-size: 1.2rem; }
+            .theme-toggle { font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="card">
+
+        <!-- 头部 -->
+        <div class="header">
+            <h1><span>🔐</span> Base64 + 加密</h1>
+            <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+                <span id="themeIcon">🌙</span>
+                <span id="themeLabel">深色</span>
+            </button>
+        </div>
+
+        <!-- 选项卡 -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="text">📝 文本</button>
+            <button class="tab-btn" data-tab="file">📦 文件 (ZIP)</button>
+        </div>
+
+        <!-- ========== 文本面板 ========== -->
+        <div id="panelText" class="panel">
+            <div class="input-group">
+                <label for="textInput">📄 输入内容</label>
+                <textarea id="textInput" placeholder="在此输入要编码/加密的文本…" rows="4"></textarea>
+            </div>
+            <div class="input-group">
+                <label for="textKey">🔑 密钥（密码）</label>
+                <input class="key-input" id="textKey" type="password" placeholder="留空则仅进行 Base64 编码/解码" />
+            </div>
+            <div class="action-row">
+                <button class="btn btn-primary" id="textEncodeBtn">📤 Base64 编码</button>
+                <button class="btn btn-primary" id="textDecodeBtn">📥 Base64 解码</button>
+                <button class="btn btn-success" id="textEncryptBtn">🔒 加密 → Base64</button>
+                <button class="btn btn-danger" id="textDecryptBtn">🔓 解密 ← Base64</button>
+                <button class="btn btn-secondary" id="textClearBtn">✕ 清空</button>
+            </div>
+            <div class="input-group" style="margin-top: 0.8rem;">
+                <label for="textOutput">📋 结果</label>
+                <textarea id="textOutput" placeholder="转换结果将显示在这里…" rows="4" readonly></textarea>
+            </div>
+            <div id="textStatus" class="status-msg">💡 输入文本，选择操作（可配合密钥加密）</div>
+        </div>
+
+        <!-- ========== 文件面板 ========== -->
+        <div id="panelFile" class="panel hidden">
+            <div class="input-group">
+                <label>📎 选择 ZIP 压缩包</label>
+                <div class="file-drop-zone" id="fileDropZone">
+                    <div class="file-icon">🗂️</div>
+                    <div class="file-hint">点击选择文件 或 拖拽到此 (仅支持 .zip)</div>
+                    <div class="file-name" id="fileNameDisplay">未选择文件</div>
+                </div>
+                <input type="file" id="fileInput" class="file-input-hidden" accept=".zip" />
+            </div>
+            <div class="input-group">
+                <label for="fileKey">🔑 密钥（密码）</label>
+                <input class="key-input" id="fileKey" type="password" placeholder="留空则仅进行 Base64 编码/解码" />
+            </div>
+            <div class="action-row">
+                <button class="btn btn-primary" id="fileEncodeBtn">📤 文件 → Base64</button>
+                <button class="btn btn-success" id="fileDecodeBtn">📥 Base64 → 文件</button>
+                <button class="btn btn-success" id="fileEncryptBtn">🔒 加密 → Base64</button>
+                <button class="btn btn-danger" id="fileDecryptBtn">🔓 解密 ← Base64</button>
+                <button class="btn btn-secondary" id="fileClearBtn">✕ 清空</button>
+            </div>
+            <div class="input-group" style="margin-top: 0.8rem;">
+                <label for="fileOutput">📋 Base64 内容 (可编辑/粘贴)</label>
+                <textarea id="fileOutput" placeholder="Base64 编码内容将显示在这里，也可粘贴待解码的 Base64" rows="4"></textarea>
+            </div>
+            <div id="fileStatus" class="status-msg">📌 选择文件或粘贴 Base64，可配合密钥加密/解密</div>
+        </div>
+
+        <div class="footer">
+            ⚡ AES-GCM 加密 · PBKDF2 密钥派生 · 所有操作在浏览器本地完成
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        "use strict";
+
+        // ========== DOM 引用 ==========
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        const textInput = document.getElementById('textInput');
+        const textOutput = document.getElementById('textOutput');
+        const textStatus = document.getElementById('textStatus');
+        const textKey = document.getElementById('textKey');
+        const textEncodeBtn = document.getElementById('textEncodeBtn');
+        const textDecodeBtn = document.getElementById('textDecodeBtn');
+        const textEncryptBtn = document.getElementById('textEncryptBtn');
+        const textDecryptBtn = document.getElementById('textDecryptBtn');
+        const textClearBtn = document.getElementById('textClearBtn');
+
+        const fileInput = document.getElementById('fileInput');
+        const fileDropZone = document.getElementById('fileDropZone');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileOutput = document.getElementById('fileOutput');
+        const fileStatus = document.getElementById('fileStatus');
+        const fileKey = document.getElementById('fileKey');
+        const fileEncodeBtn = document.getElementById('fileEncodeBtn');
+        const fileDecodeBtn = document.getElementById('fileDecodeBtn');
+        const fileEncryptBtn = document.getElementById('fileEncryptBtn');
+        const fileDecryptBtn = document.getElementById('fileDecryptBtn');
+        const fileClearBtn = document.getElementById('fileClearBtn');
+
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const panelText = document.getElementById('panelText');
+        const panelFile = document.getElementById('panelFile');
+
+        // ========== 全局状态 ==========
+        let currentFile = null;
+
+        // ========== 主题切换 ==========
+        let currentTheme = 'light';
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            if (theme === 'dark') {
+                themeIcon.textContent = '☀️';
+                themeLabel.textContent = '浅色';
+            } else {
+                themeIcon.textContent = '🌙';
+                themeLabel.textContent = '深色';
+            }
+        }
+        themeToggle.addEventListener('click', () => {
+            setTheme(currentTheme === 'light' ? 'dark' : 'light');
+        });
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            setTheme('dark');
+        } else {
+            setTheme('light');
+        }
+
+        // ========== 选项卡切换 ==========
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                tabBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const tab = this.dataset.tab;
+                if (tab === 'text') {
+                    panelText.classList.remove('hidden');
+                    panelFile.classList.add('hidden');
+                } else {
+                    panelText.classList.add('hidden');
+                    panelFile.classList.remove('hidden');
+                }
+            });
+        });
+
+        // ========== 工具函数 ==========
+        function setStatus(el, msg, type = '') {
+            el.textContent = msg;
+            el.className = 'status-msg';
+            if (type) el.classList.add(type);
+            // 重新触发动画
+            el.style.animation = 'none';
+            requestAnimationFrame(() => {
+                el.style.animation = 'statusPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            });
+        }
+
+        // Base64 编解码
+        function base64Encode(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            let binary = '';
+            for (let i = 0; i < data.length; i++) binary += String.fromCharCode(data[i]);
+            return btoa(binary);
+        }
+        function base64Decode(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        // ========== 检测 Web Crypto API 支持 ==========
+        function checkCryptoSupport() {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error('当前环境不支持 Web Crypto API（请通过 HTTPS 或 localhost 访问）');
+            }
+        }
+
+        // ========== 加密核心 ==========
+        async function deriveKey(password, salt) {
+            checkCryptoSupport();
+            const enc = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+            return crypto.subtle.deriveKey({
+                name: 'PBKDF2',
+                salt: salt,
+                iterations: 100000,
+                hash: 'SHA-256'
+            }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }
+
+        async function encryptText(plaintext, password) {
+            if (!password) throw new Error('请输入密钥');
+            checkCryptoSupport();
+            const enc = new TextEncoder();
+            const data = enc.encode(plaintext);
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(password, salt);
+            const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+            const combined = new Uint8Array(1 + salt.length + iv.length + encrypted.byteLength);
+            combined[0] = salt.length;
+            combined.set(salt, 1);
+            combined.set(iv, 1 + salt.length);
+            combined.set(new Uint8Array(encrypted), 1 + salt.length + iv.length);
+            let binary = '';
+            for (let i = 0; i < combined.length; i++) binary += String.fromCharCode(combined[i]);
+            return btoa(binary);
+        }
+
+        async function decryptText(base64Cipher, password) {
+            if (!password) throw new Error('请输入密钥');
+            checkCryptoSupport();
+            const combined = Uint8Array.from(atob(base64Cipher), c => c.charCodeAt(0));
+            const saltLen = combined[0];
+            const salt = combined.slice(1, 1 + saltLen);
+            const iv = combined.slice(1 + saltLen, 1 + saltLen + 12);
+            const ciphertext = combined.slice(1 + saltLen + 12);
+            const key = await deriveKey(password, salt);
+            const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+            return new TextDecoder('utf-8').decode(decrypted);
+        }
+
+        async function encryptFileData(data, password) {
+            if (!password) throw new Error('请输入密钥');
+            checkCryptoSupport();
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(password, salt);
+            const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+            const combined = new Uint8Array(1 + salt.length + iv.length + encrypted.byteLength);
+            combined[0] = salt.length;
+            combined.set(salt, 1);
+            combined.set(iv, 1 + salt.length);
+            combined.set(new Uint8Array(encrypted), 1 + salt.length + iv.length);
+            let binary = '';
+            for (let i = 0; i < combined.length; i++) binary += String.fromCharCode(combined[i]);
+            return btoa(binary);
+        }
+
+        async function decryptFileData(base64Cipher, password) {
+            if (!password) throw new Error('请输入密钥');
+            checkCryptoSupport();
+            const combined = Uint8Array.from(atob(base64Cipher), c => c.charCodeAt(0));
+            const saltLen = combined[0];
+            const salt = combined.slice(1, 1 + saltLen);
+            const iv = combined.slice(1 + saltLen, 1 + saltLen + 12);
+            const ciphertext = combined.slice(1 + saltLen + 12);
+            const key = await deriveKey(password, salt);
+            return await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+        }
+
+        function downloadBlob(data, filename) {
+            const blob = new Blob([data], { type: 'application/zip' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try { resolve(e.target.result.split(',')[1] || e.target.result); } catch (err) { reject(err); }
+                };
+                reader.onerror = () => reject(new Error('读取文件失败'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ========== 文本操作 ==========
+        function handleTextEncode() {
+            const input = textInput.value;
+            if (!input) return setStatus(textStatus, '⚠️ 请先输入文本', 'error');
+            try { textOutput.value = base64Encode(input); setStatus(textStatus, '✅ Base64 编码成功', 'success'); } 
+            catch (e) { setStatus(textStatus, '❌ ' + e.message, 'error'); }
+        }
+        function handleTextDecode() {
+            const input = textInput.value.trim();
+            if (!input) return setStatus(textStatus, '⚠️ 请粘贴 Base64 文本', 'error');
+            try { textOutput.value = base64Decode(input); setStatus(textStatus, '✅ Base64 解码成功', 'success'); } 
+            catch (e) { setStatus(textStatus, '❌ ' + e.message, 'error'); }
+        }
+        async function handleTextEncrypt() {
+            const input = textInput.value;
+            const key = textKey.value;
+            if (!input) return setStatus(textStatus, '⚠️ 请先输入要加密的文本', 'error');
+            if (!key) return setStatus(textStatus, '⚠️ 请先输入加密密钥', 'error');
+            try {
+                textOutput.value = await encryptText(input, key);
+                setStatus(textStatus, '✅ 加密成功 (AES-GCM → Base64)', 'success');
+            } catch (e) {
+                setStatus(textStatus, '❌ 加密失败: ' + e.message, 'error');
+            }
+        }
+        async function handleTextDecrypt() {
+            const input = textInput.value.trim();
+            const key = textKey.value;
+            if (!input) return setStatus(textStatus, '⚠️ 请粘贴要解密的 Base64 密文', 'error');
+            if (!key) return setStatus(textStatus, '⚠️ 请先输入解密密钥', 'error');
+            try {
+                textOutput.value = await decryptText(input, key);
+                setStatus(textStatus, '✅ 解密成功', 'success');
+            } catch (e) {
+                setStatus(textStatus, '❌ 解密失败: ' + e.message, 'error');
+            }
+        }
+        function clearText() {
+            textInput.value = '';
+            textOutput.value = '';
+            textKey.value = '';
+            setStatus(textStatus, '🧹 已清空', '');
+        }
+
+        // ========== 文件操作 ==========
+        function updateFileDisplay(file) {
+            if (file) {
+                fileNameDisplay.textContent = `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                fileDropZone.style.borderColor = 'var(--accent)';
+            } else {
+                fileNameDisplay.textContent = '未选择文件';
+                fileDropZone.style.borderColor = 'var(--border-color)';
+            }
+        }
+        function handleFileSelect(file) {
+            if (!file) { currentFile = null; updateFileDisplay(null); return; }
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext !== 'zip') {
+                setStatus(fileStatus, '⚠️ 仅支持 .zip 压缩包', 'error');
+                fileInput.value = '';
+                currentFile = null;
+                updateFileDisplay(null);
+                return;
+            }
+            currentFile = file;
+            updateFileDisplay(file);
+            setStatus(fileStatus, `✅ 已选择: ${file.name}`, 'success');
+        }
+
+        fileDropZone.addEventListener('click', () => fileInput.click());
+        fileDropZone.addEventListener('dragover', e => {
+            e.preventDefault();
+            fileDropZone.style.borderColor = 'var(--accent)';
+            fileDropZone.style.background = 'var(--bg-hover)';
+        });
+        fileDropZone.addEventListener('dragleave', () => {
+            fileDropZone.style.borderColor = 'var(--border-color)';
+            fileDropZone.style.background = 'var(--bg-input)';
+        });
+        fileDropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            fileDropZone.style.borderColor = 'var(--border-color)';
+            fileDropZone.style.background = 'var(--bg-input)';
+            if (e.dataTransfer.files.length > 0) {
+                const f = e.dataTransfer.files[0];
+                const dt = new DataTransfer();
+                dt.items.add(f);
+                fileInput.files = dt.files;
+                handleFileSelect(f);
+            }
+        });
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) handleFileSelect(this.files[0]);
+            else { currentFile = null; updateFileDisplay(null); }
+        });
+
+        async function handleFileEncode() {
+            if (!currentFile) return setStatus(fileStatus, '⚠️ 请先选择 ZIP 文件', 'error');
+            try {
+                const base64 = await fileToBase64(currentFile);
+                fileOutput.value = base64;
+                setStatus(fileStatus, `✅ 编码完成 (长度: ${base64.length})`, 'success');
+            } catch (e) {
+                setStatus(fileStatus, '❌ ' + e.message, 'error');
+            }
+        }
+        function handleFileDecode() {
+            const base64 = fileOutput.value.trim();
+            if (!base64) return setStatus(fileStatus, '⚠️ 请粘贴 Base64 内容', 'error');
+            try {
+                const binary = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+                downloadBlob(binary, currentFile ? `decoded_${currentFile.name}` : 'decoded.zip');
+                setStatus(fileStatus, '✅ 文件下载成功', 'success');
+            } catch (e) {
+                setStatus(fileStatus, '❌ 解码失败: ' + e.message, 'error');
+            }
+        }
+        async function handleFileEncrypt() {
+            if (!currentFile) return setStatus(fileStatus, '⚠️ 请先选择 ZIP 文件', 'error');
+            const key = fileKey.value;
+            if (!key) return setStatus(fileStatus, '⚠️ 请先输入加密密钥', 'error');
+            try {
+                const data = await currentFile.arrayBuffer();
+                const base64 = await encryptFileData(data, key);
+                fileOutput.value = base64;
+                setStatus(fileStatus, `✅ 加密完成 (Base64 长度: ${base64.length})`, 'success');
+            } catch (e) {
+                setStatus(fileStatus, '❌ 加密失败: ' + e.message, 'error');
+            }
+        }
+        async function handleFileDecrypt() {
+            const base64 = fileOutput.value.trim();
+            const key = fileKey.value;
+            if (!base64) return setStatus(fileStatus, '⚠️ 请粘贴 Base64 密文', 'error');
+            if (!key) return setStatus(fileStatus, '⚠️ 请先输入解密密钥', 'error');
+            try {
+                const decrypted = await decryptFileData(base64, key);
+                downloadBlob(decrypted, currentFile ? `decrypted_${currentFile.name}` : 'decrypted.zip');
+                setStatus(fileStatus, '✅ 解密成功，文件已下载', 'success');
+            } catch (e) {
+                setStatus(fileStatus, '❌ 解密失败: ' + e.message, 'error');
+            }
+        }
+        function clearFile() {
+            fileInput.value = '';
+            currentFile = null;
+            fileOutput.value = '';
+            fileKey.value = '';
+            updateFileDisplay(null);
+            setStatus(fileStatus, '🧹 已清空', '');
+        }
+
+        // ========== 绑定事件 ==========
+        textEncodeBtn.addEventListener('click', handleTextEncode);
+        textDecodeBtn.addEventListener('click', handleTextDecode);
+        textEncryptBtn.addEventListener('click', handleTextEncrypt);
+        textDecryptBtn.addEventListener('click', handleTextDecrypt);
+        textClearBtn.addEventListener('click', clearText);
+
+        fileEncodeBtn.addEventListener('click', handleFileEncode);
+        fileDecodeBtn.addEventListener('click', handleFileDecode);
+        fileEncryptBtn.addEventListener('click', handleFileEncrypt);
+        fileDecryptBtn.addEventListener('click', handleFileDecrypt);
+        fileClearBtn.addEventListener('click', clearFile);
+
+        // 初始状态
+        setStatus(textStatus, '💡 输入文本，选择操作（可配合密钥加密）');
+        setStatus(fileStatus, '📌 选择文件或粘贴 Base64，可配合密钥加密/解密');
+        updateFileDisplay(null);
+
+        try {
+            checkCryptoSupport();
+        } catch (e) {
+            setStatus(textStatus, '⚠️ ' + e.message, 'error');
+            setStatus(fileStatus, '⚠️ ' + e.message, 'error');
+        }
+    })();
+</script>
+</body>
+</html>
